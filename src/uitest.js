@@ -1,3 +1,4 @@
+if($('preview').textContent.trim()!=='传感器实时状态')throw Error('button');
 let oldReceive=window.receive,checks=0,prevLayout=four;
 window.receive=m=>{
  oldReceive(m);
@@ -15,7 +16,7 @@ window.receive=m=>{
  if(m.end&&checks>=6&&folder&&$('wt').textContent!=='—'){
    layout(prevLayout);
    if(info?.tag!=='v__VERSION__')throw Error('release');
-   $('latest').click();if(!$('releaseBox').open||!$('changes').textContent.includes('GitHub'))throw Error('notes');
+   $('latest').click();if(!$('releaseBox').open||!$('changes').textContent.includes('传感器实时状态'))throw Error('notes');
    $('dismiss').click();
    window.receive({release:{tag:'v9.9.9',newer:true,notes:'<img> 安全显示'}});
    $('latest').click();

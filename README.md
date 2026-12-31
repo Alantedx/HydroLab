@@ -2,12 +2,12 @@
 
 AI706M 储氢实验采集工具。作者 Zou。Windows 10 1803 及以上或 Windows 11，x64。
 
-[获取最新便携版](https://github.com/Alantedx/HydroLab/releases/latest) · [本仓库中的已测试 EXE](portable/HydroLab-0.5.0.exe)
+[获取最新便携版](https://github.com/Alantedx/HydroLab/releases/latest) · [本仓库中的已测试 EXE](portable/HydroLab-0.5.1.exe)
 
 ## 使用
 
 1. 运行单文件 EXE。现代界面使用系统 WebView2，兼容界面可用 `--classic` 启动。
-2. 确认串口对应 AI706M，结束其他程序对该端口的占用后，先预览核对四路数据。也可通过“辅助工具”选择模拟仪器。
+2. 确认串口对应 AI706M，结束其他程序对该端口的占用后，点击「传感器实时状态」核对四路数据。也可通过“辅助工具”选择模拟仪器。
 3. 选择记录间隔、填写试样信息，点击“开始记录”。数据保存在当前用户目录下的 HydroLab 文件夹。TXT 保存未加温度偏移的原值，毫秒时间和修正值请看 details.csv。
 4. 单窗与四窗共用同一份记录。计算模式需填写试样质量与压力零点。管路、小室、大室体积分别预设为 13.1、75.1、872.7 mL，设备标定不符时请选择仅记录。
 

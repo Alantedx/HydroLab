@@ -91,7 +91,7 @@ unsafe fn populate(h:HWND,items:Result<Vec<u16>,u32>)->String{
                 let i=SendMessageW(boxh,CB_ADDSTRING,0,wide(&name).as_ptr() as isize);
                 if name==prev && i>0{index=i as usize;}
             }
-            format!("检测到 {} 个串口 · 请核对仪器对应的 COM 号，再点「预览」。仅列出端口，未探测设备。",list.len())
+            format!("检测到 {} 个串口 · 请核对仪器对应的 COM 号，再点「传感器实时状态」。仅列出端口，未探测设备。",list.len())
         }
         Err(code)=>format!("无法列出串口（Windows 错误 {code}），请检查驱动后刷新。")
     };
@@ -108,7 +108,7 @@ impl App{
             (2,38,192,105,"请选择|"),(3,150,192,100,"1|0.5|2|5|10|15|30|60"),
             (4,38,254,212,""),(5,38,316,98,"1号|2号"),(6,150,316,100,"0.0"),
             (7,38,378,212,"仅记录|TPD|放氢|吸氢"),(8,38,440,98,""),(9,150,440,100,""),
-            (20,38,494,100,"预览"),(21,147,494,103,"开始记录"),
+            (20,38,494,126,"传感器实时状态"),(21,170,494,80,"开始记录"),
             (25,473,15,222,"最新版本 · 检查中"),(22,38,542,212,"停止"),(23,38,590,212,"打开数据目录"),
             (10,858,266,157,"最近 100 点|最近 600 点|最近 3600 点")
         ]{control(h,id,x,y,w,s,self.font)}
@@ -223,7 +223,7 @@ impl App{
         txt(d,42,13,"HydroLab",-26,WHITE);
         txt(d,197,22,"AI706M   /   储氢性能采集",16,0xe4dfbf);
         let c=self.config.as_ref();
-        let tag=if c.is_none(){"等待选择"}else if self.stopping{"正在停止"}else if self.run.is_none(){"已停止"}else if self.record{"正在记录"}else{"预览 · 不保存"};
+        let tag=if c.is_none(){"等待选择"}else if self.stopping{"正在停止"}else if self.run.is_none(){"已停止"}else if self.record{"正在记录"}else{"实时查看 · 不保存"};
         let src=c.map(Config::source).unwrap_or_default();
         txt(d,750,20,&format!("{src}   /   {tag}"),-17,0xa6e36a);
         fill(d,18,82,254,562,WHITE);
@@ -280,7 +280,7 @@ impl App{
         }
         let status=if self.status.is_empty(){
             if self.record{format!("记录目录   {}",self.last.as_ref().map_or(String::new(),|p|p.display().to_string()))}
-            else{"预览不写盘。停止后可调整设置，再点「开始记录」。".into()}
+            else{"查看传感器实时状态时不保存数据。停止后可调整设置，再点「开始记录」。".into()}
         }else{self.status.clone()};
         txt(d,20,658,&status,15,if status.starts_with("已中止"){0x2536b1}else{INK});
     }
@@ -296,7 +296,7 @@ unsafe extern "system" fn proc(h:HWND,msg:u32,w:usize,l:isize)->isize{
             WM_TIMER=>a.tick(h),
             WM_COMMAND=>match w&65535{
                 1 if w>>16==CBN_SELCHANGE as usize && a.run.is_none()=>{
-                    a.status=if combo(h,1)==1{"模拟仪器 · 不访问串口，点击预览或开始记录。".into()}else{populate(h,ports())};
+                    a.status=if combo(h,1)==1{"模拟仪器 · 不访问串口，点击「传感器实时状态」或「开始记录」。".into()}else{populate(h,ports())};
                     a.update(h);
                 }
                 24 if a.run.is_none()=>{a.status=populate(h,ports());a.update(h);}

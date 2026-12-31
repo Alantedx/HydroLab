@@ -34,10 +34,10 @@ aside .brand{margin-bottom:13px}
 </fieldset>
 <div class="sidebottom"><button id="open"><i data-i="folder"></i>打开数据目录</button><div class="note">管路 / 小室 / 大室 (mL)<br><b>13.1　/　75.1　/　872.7</b></div></div>
 </aside>
-<main><div class="head"><div class="row"><h1>实时监测</h1><span id="state" class="tag">未连接</span></div><div class="actions"><button id="preview"><i data-i="play"></i>预览</button><button id="record" class="primary"><i data-i="record"></i>开始记录</button><button id="stop" class="danger" hidden><i data-i="stop"></i>停止</button></div></div>
+<main><div class="head"><div class="row"><h1>实时监测</h1><span id="state" class="tag">未连接</span></div><div class="actions"><button id="preview"><i data-i="play"></i>传感器实时状态</button><button id="record" class="primary"><i data-i="record"></i>开始记录</button><button id="stop" class="danger" hidden><i data-i="stop"></i>停止</button></div></div>
 <div class="metrics" id="cards"></div>
 <section class="plot box"><div class="between"><h2>通道趋势</h2><div class="row segment"><div class="seg" id="layout" role="group" aria-label="曲线布局"><button id="four"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"/></svg>四窗</button><button id="one"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="1" width="14" height="14" rx="2"/></svg>单窗</button></div><div class="seg" id="tabs"><button class="chosen">全部</button><button>温度</button><button>压力</button></div><select id="range" aria-label="显示点数"><option value="100">最近 100 点</option><option value="600">最近 600 点</option><option value="3600">最近 3600 点</option></select></div></div>
-<div class="graphic"><canvas id="chart"></canvas><div class="empty" id="empty"><i data-i="signal"></i><strong id="prompt">等待连接仪器</strong><span id="hint">选择串口后点击预览，或直接开始记录</span></div><div class="tooltip" id="tip" hidden></div></div>
+<div class="graphic"><canvas id="chart"></canvas><div class="empty" id="empty"><i data-i="signal"></i><strong id="prompt">等待连接仪器</strong><span id="hint">选择串口后点击「传感器实时状态」，或直接开始记录</span></div><div class="tooltip" id="tip" hidden></div></div>
 <div class="legend" id="legend"></div></section>
 <section class="lower box"><div><small>容量估算 (wt%)</small><b id="wt">—</b></div><div><small>本次采样组数</small><b id="count">0</b></div><div><small>采集时长</small><b id="elapsed">00:00:00</b></div><div><small>最近采样时间</small><b id="time">—</b></div></section>
 <div class="foot"><i data-i="info"></i><span id="status">正在读取串口列表…</span><em>9600 · 8N1　 /　实机未验证</em></div>
@@ -61,7 +61,7 @@ function source(v){
  }
  sim=v;$('real').hidden=!v;$('tools').open=false;$('tools').hidden=v;$('portrow').hidden=v;
  if(!total)state(v?'模拟待机':'未连接');
- set('prompt',v?'模拟仪器已就绪':'等待连接仪器');set('hint',v?'点击预览或开始记录，模拟数据与实机记录分开保存':'选择串口后点击预览，或直接开始记录');
+ set('prompt',v?'模拟仪器已就绪':'等待连接仪器');set('hint',v?'点击「传感器实时状态」或「开始记录」，模拟数据与实机记录分开保存':'选择串口后点击「传感器实时状态」，或直接开始记录');
  if(v)status('模拟模式 · 不访问串口');else post({cmd:'ports'});
 }
 function ask(title,message,fn){
@@ -79,7 +79,7 @@ function start(record){
  if(sim)run();else ask('连接 COM'+p.port+' ？','确认串口连接的是 AI706M，旧程序已释放端口。将向地址 1–4 发送读取请求。\n\n实机未经验证，请先核对读数。不可用于安全监测或控制。',run)
 }
 $('sim').onclick=()=>source(true);$('real').onclick=()=>source(false);document.addEventListener('click',e=>{if(!$('tools').contains(e.target))$('tools').open=false});
-$('port').onchange=()=>{if(!active&&!sim&&total){series=[];total=0;mouse=null;readout(null);$('empty').hidden=false;state('未连接');paint();status('已切换串口，请先预览核对。')}};
+$('port').onchange=()=>{if(!active&&!sim&&total){series=[];total=0;mouse=null;readout(null);$('empty').hidden=false;state('未连接');paint();status('已切换串口，请先核对传感器实时状态。')}};
 $('refresh').onclick=()=>post({cmd:'ports'});$('open').onclick=()=>post({cmd:'open'});
 $('mode').onchange=()=>{let i=$('mode').selectedIndex;$('zero').disabled=!i;$('zero').placeholder=i?'请输入':'未启用';$('zlabel').firstChild.textContent=(i==3?'HP ':i?'LP ':'')+'零点 (bar)';$('zero').value=''};
 $('record').onclick=()=>start(true);$('preview').onclick=()=>start(false);$('stop').onclick=()=>{pending(true);post({cmd:'stop'});state('正在停止')};
@@ -128,18 +128,18 @@ window.receive=m=>{
  if(m.rejected)pending(false);
  if(m.begin){active=true;pending(false);recording=m.record;interval=m.ms;offset=m.offset;first=0;total=0;series=[];mouse=null;folder='';
   $('record').hidden=$('preview').hidden=true;$('stop').hidden=false;$('empty').hidden=true;
-  state(m.source+' · '+(m.record?'记录中':'预览中'),sim?'warn':'live');status('等待第一组完整数据…');readout(null);paint()
+  state(m.source+' · '+(m.record?'记录中':'实时查看中'),sim?'warn':'live');status('等待第一组完整数据…');readout(null);paint()
  }
  if(m.folder)folder=m.folder;
  if(m.point){
   if(!total)first=m.t;let prev=series.at(-1);series.push(m);if(series.length>3600)series.shift();total++;
   readout(m);paint();
   if(prev&&m.t-prev.t>interval+150)status('采样间隔偏长 · 实际 '+(m.t-prev.t)+' ms，请核查记录。',true);
-  else status((recording?'记录已写入 '+folder:'预览不写盘。停止后可修改设置并开始记录。')+(offset?'　温度偏移 '+offset+' ℃':''))
+  else status((recording?'记录已写入 '+folder:'查看传感器实时状态时不保存数据。停止后可修改设置并开始记录。')+(offset?'　温度偏移 '+offset+' ℃':''))
  }
  if(m.end){active=false;pending(false);$('preview').hidden=$('record').hidden=false;$('stop').hidden=true;
   state((sim?'模拟':'COM'+$('port').value)+' · '+(m.error?'已中止':'已停止'),m.error?'warn':'');
-  status(recording&&folder?'本次数据保存在 '+folder:'预览结束 · 未保存数据');$('empty').hidden=total>0;
+  status(recording&&folder?'本次数据保存在 '+folder:'实时查看已结束 · 未保存数据');$('empty').hidden=total>0;
  }
  if(m.error)status(m.error,true)
 };
