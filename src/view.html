@@ -1,0 +1,27 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI706M · 离线记录</title>
+<style>
+body{background:#f1f5f6;color:#163342;margin:4% auto;padding:0 4%;max-width:1100px;font:15px system-ui}header,article{display:flex;align-items:center;justify-content:space-between}strong{letter-spacing:2px;color:#00776e}a{background:#103849;color:white;padding:10px 18px;text-decoration:none;border-radius:8px}h1{margin:20px 0 6px}p,small{color:#597180}main{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:22px 0}section{background:white;border-radius:14px;padding:22px;min-width:0}b{font:600 25px monospace}canvas{width:100%;height:180px;cursor:crosshair;margin:15px 0 4px}input{width:100%;accent-color:#02776c}output{font-weight:bold} @media(max-width:700px){main{grid-template-columns:1fr}}
+</style><header><strong>AI706M　/　离线分析</strong><a href="data.csv" download>导出 CSV</a></header>
+<h1>温度与压力记录</h1><p id="info"></p><main></main><output></output><input type="range" min="0" aria-label="记录序号">
+<p>横轴按记录顺序等距排列，各图纵轴独立缩放。移动指针或拖动滑块查看同一条记录。仅供离线核对。</p>
+<script>
+const rows=`__ROWS__`.split(/\r?\n/).map(l=>l.split(',')),n=rows.length,slider=document.querySelector('input')
+slider.max=n-1;slider.value=n-1
+document.querySelector('#info').textContent=n+' 条记录　·　'+rows[0][1]+' 至 '+rows[n-1][1]
+const plots=['室温 / ℃','低压 LP / bar','高压 HP / bar','反应器 / ℃'].map((name,j)=>{
+let el=document.createElement('section'),v=rows.map(r=>+r[j+2]),lo=v.reduce((a,b)=>Math.min(a,b)),hi=v.reduce((a,b)=>Math.max(a,b)),color=['#087a72','#2460ac','#7854b7','#c95827'][j]
+el.innerHTML='<article>'+name+'<b></b></article><canvas></canvas><small>最小值　'+lo+'　　 最大值　'+hi+'</small>'
+document.querySelector('main').append(el)
+let c=el.querySelector('canvas'),g=c.getContext('2d')
+c.onpointermove=e=>{slider.value=Math.round(e.offsetX/c.clientWidth*(n-1));show()}
+return i=>{
+el.querySelector('b').textContent=v[i]
+let w=c.clientWidth,h=180;c.width=w*2;c.height=h*2;g.scale(2,2)
+let x=k=>n===1?w/2:5+(w-10)*k/(n-1),y=k=>hi===lo?90:168-156*(v[k]-lo)/(hi-lo)
+g.fillStyle='#e7edef';for(let k=12;k<=168;k+=39)g.fillRect(0,k,w,1)
+g.strokeStyle=color;g.lineWidth=2;g.beginPath();v.forEach((_,k)=>g.lineTo(x(k),y(k)));g.stroke()
+g.fillStyle=color;g.fillRect(x(i),0,1,h);g.beginPath();g.arc(x(i),y(i),5,0,7);g.fill()
+}})
+function show(){let i=+slider.value;document.querySelector('output').textContent='第 '+(i+1)+' 条　 /　时间 '+rows[i][1]+'　 /　源文件第 '+rows[i][0]+' 行';plots.forEach(p=>p(i))}
+slider.oninput=window.onresize=show;show()
+</script></html>

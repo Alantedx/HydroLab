@@ -1,0 +1,11 @@
+/target/
+/cargo/
+/ui-test/
+/sim-test/
+*.res
+*.pdb
+.env
+*.csv
+*.txt
+*.hex
+*.log

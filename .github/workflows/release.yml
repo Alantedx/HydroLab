@@ -1,0 +1,26 @@
+name: Publish HydroLab
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate version and publish the tested portable executable
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          jq -e --arg t "$GITHUB_REF_NAME" '.tag_name==$t and .prerelease==false and .draft==false' latest.json
+          file="portable/HydroLab-${GITHUB_REF_NAME#v}.exe"
+          test -s "$file"
+          sha256sum -c SHA256SUMS
+          jq -r .body latest.json > notes.md
+          gh release create "$GITHUB_REF_NAME" "$file" SHA256SUMS --verify-tag --latest --title "HydroLab $GITHUB_REF_NAME" --notes-file notes.md
