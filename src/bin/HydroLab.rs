@@ -1,6 +1,7 @@
 #![windows_subsystem="windows"]
 #[path="../legacy.rs"] mod legacy;
 #[path="../update.rs"] mod update;
+use tao::platform::windows::WindowExtWindows;
 use ai706m::*;use tao::platform::windows::IconExtWindows;
 use legacy::{Event as Data,ports,worker};
 use std::{sync::mpsc,thread,time::Duration,path::PathBuf};
@@ -47,6 +48,7 @@ fn main(){
     };
     let proxy=ev.create_proxy();
     let mut active:Option<(Config,mpsc::Sender<()>,bool)>=None;
+    let mut history=legacy::curve::History::default();
     let mut last=root.clone();
     let mut closing=false;
     let mut checking=false;
@@ -67,6 +69,14 @@ fn main(){
             Event::UserEvent(Msg::Command(s))=>{
                 let Ok(v)=serde_json::from_str::<Value>(&s)else{return};
                 match v["cmd"].as_str().unwrap_or(""){
+                    "curve"=>{
+                        let mode=v["mode"].as_u64().unwrap_or_default() as usize;
+                        let cut=v["cut"].as_i64().unwrap_or_default();
+                        match history.show(window.hwnd() as _,mode,cut,test){
+                            Ok(n)=>if test{send(json!({"curveCount":n}))},
+                            Err(e)=>send(json!({"error":e}))
+                        }
+                    }
                     "check" if !checking=>{
                         checking=true;
                         let wake=proxy.clone();
@@ -94,6 +104,7 @@ fn main(){
                         if record && std::fs::create_dir_all(&root).is_err(){send(json!({"error":"无法创建数据目录","rejected":true}));return}
                         let (tx,rx)=mpsc::channel();let (out,events)=mpsc::channel();
                         let dir=record.then(||root.clone());
+                        history.reset(&c);
                         active=Some((c.clone(),tx,record));
                         send(json!({"begin":true,"source":c.source(),"offset":c.offset,"mode":c.mode,"ms":c.ms,"record":record}));
                         let wake=proxy.clone();
@@ -122,6 +133,7 @@ fn main(){
                 }
             }
             Event::UserEvent(Msg::Sample(s))=>if let Some((c,_,_))=&active{
+                history.push(&s);
                 let mut v=s.v;v[1]+=c.offset;
                 send(json!({"point":v,"t":s.at.timestamp_millis(),"wt":c.wt(s.v)}));
             },

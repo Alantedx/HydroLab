@@ -17,6 +17,8 @@ aside .brand{margin-bottom:13px}
 #latest.fresh{background:#73e6ce;color:#0e3041;padding:0 5px;text-decoration:none}
 #releaseBox{width:460px}#changes{max-height:36vh;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;user-select:text;background:#f3f7fa;border-radius:10px;padding:12px;font-size:13px;margin:12px 0;line-height:1.75}
 #releaseBox small{display:block;color:#55697e;margin:14px 0}#releaseBox .row{margin-top:18px}
+#curve{color:#087b71;border-color:#9acfc8;background:#edfaf7}#curve:disabled{color:#7d8895;background:#f5f7fa;border-color:#dde4ea;cursor:not-allowed}
+@media(max-width:1050px){.actions button{padding:0 7px;font-size:13px;white-space:nowrap}.actions button svg{display:none}.head{flex-wrap:wrap}}
 </style></head><body>
 <aside>
 <div class="brand"><svg viewBox="0 0 44 44" width="42" height="42"><rect width="44" height="44" fill="#48dcc1" rx="13"/><path d="M7 23h7l5-12 6 22 5-13 3 3h4" stroke="#0d283a" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-width="3.2"/></svg><div><strong>HydroLab</strong><small>AI706M  /  STUDIO</small></div></div>
@@ -34,7 +36,7 @@ aside .brand{margin-bottom:13px}
 </fieldset>
 <div class="sidebottom"><button id="open"><i data-i="folder"></i>打开数据目录</button><div class="note">管路 / 小室 / 大室 (mL)<br><b>13.1　/　75.1　/　872.7</b></div></div>
 </aside>
-<main><div class="head"><div class="row"><h1>实时监测</h1><span id="state" class="tag">未连接</span></div><div class="actions"><button id="preview"><i data-i="play"></i>传感器实时状态</button><button id="record" class="primary"><i data-i="record"></i>开始记录</button><button id="stop" class="danger" hidden><i data-i="stop"></i>停止</button></div></div>
+<main><div class="head"><div class="row"><h1>实时监测</h1><span id="state" class="tag">未连接</span></div><div class="actions"><button id="curve" disabled>曲线预览</button><button id="preview"><i data-i="play"></i>传感器实时状态</button><button id="record" class="primary"><i data-i="record"></i>开始记录</button><button id="stop" class="danger" hidden><i data-i="stop"></i>停止</button></div></div>
 <div class="metrics" id="cards"></div>
 <section class="plot box"><div class="between"><h2>通道趋势</h2><div class="row segment"><div class="seg" id="layout" role="group" aria-label="曲线布局"><button id="four"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"/></svg>四窗</button><button id="one"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="1" y="1" width="14" height="14" rx="2"/></svg>单窗</button></div><div class="seg" id="tabs"><button class="chosen">全部</button><button>温度</button><button>压力</button></div><select id="range" aria-label="显示点数"><option value="100">最近 100 点</option><option value="600">最近 600 点</option><option value="3600">最近 3600 点</option></select></div></div>
 <div class="graphic"><canvas id="chart"></canvas><div class="empty" id="empty"><i data-i="signal"></i><strong id="prompt">等待连接仪器</strong><span id="hint">选择串口后点击「传感器实时状态」，或直接开始记录</span></div><div class="tooltip" id="tip" hidden></div></div>
@@ -81,7 +83,11 @@ function start(record){
 $('sim').onclick=()=>source(true);$('real').onclick=()=>source(false);document.addEventListener('click',e=>{if(!$('tools').contains(e.target))$('tools').open=false});
 $('port').onchange=()=>{if(!active&&!sim&&total){series=[];total=0;mouse=null;readout(null);$('empty').hidden=false;state('未连接');paint();status('已切换串口，请先核对传感器实时状态。')}};
 $('refresh').onclick=()=>post({cmd:'ports'});$('open').onclick=()=>post({cmd:'open'});
-$('mode').onchange=()=>{let i=$('mode').selectedIndex;$('zero').disabled=!i;$('zero').placeholder=i?'请输入':'未启用';$('zlabel').firstChild.textContent=(i==3?'HP ':i?'LP ':'')+'零点 (bar)';$('zero').value=''};
+$('curve').onclick=()=>{
+ if(!total){status('请先启动传感器实时状态或开始记录，等待第一组数据。',true);return}
+ post({cmd:'curve',mode:$('mode').selectedIndex,cut:Date.now()})
+};
+$('mode').onchange=()=>{let i=$('mode').selectedIndex;$('curve').disabled=!i;$('zero').disabled=!i;$('zero').placeholder=i?'请输入':'未启用';$('zlabel').firstChild.textContent=(i==3?'HP ':i?'LP ':'')+'零点 (bar)';$('zero').value=''};
 $('record').onclick=()=>start(true);$('preview').onclick=()=>start(false);$('stop').onclick=()=>{pending(true);post({cmd:'stop'});state('正在停止')};
 const pad=n=>String(n).padStart(2,'0');
 function stamp(t,ms=false){const d=new Date(t);return [d.getHours(),d.getMinutes(),d.getSeconds()].map(pad).join(':')+(ms?'.'+String(d.getMilliseconds()).padStart(3,'0'):'')}

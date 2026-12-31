@@ -1,4 +1,5 @@
 
+#[path="curve.rs"] pub mod curve;
 use ai706m::*;
 use std::{ptr::{null,null_mut},time::{Instant,Duration},thread,cell::RefCell,sync::mpsc::{self,Receiver,Sender},collections::VecDeque,path::PathBuf};
 use windows_sys::Win32::{Foundation::*,Graphics::Gdi::*,System::LibraryLoader::GetModuleHandleW,UI::{WindowsAndMessaging::*,Input::KeyboardAndMouse::EnableWindow}};
@@ -32,6 +33,7 @@ pub fn worker(c:Config,root:Option<PathBuf>,stop:Receiver<()>,out:&Sender<Event>
 }
 #[derive(Default)]
 struct App{
+    curve:curve::History,
     version_rx:Option<Receiver<Option<crate::update::Release>>>,update:Option<crate::update::Release>,
     run:Option<Run>,config:Option<Config>,history:VecDeque<Sample>,count:u64,
     status:String,dir:PathBuf,last:Option<PathBuf>,font:HFONT,record:bool,stopping:bool,
@@ -108,13 +110,14 @@ impl App{
             (2,38,192,105,"请选择|"),(3,150,192,100,"1|0.5|2|5|10|15|30|60"),
             (4,38,254,212,""),(5,38,316,98,"1号|2号"),(6,150,316,100,"0.0"),
             (7,38,378,212,"仅记录|TPD|放氢|吸氢"),(8,38,440,98,""),(9,150,440,100,""),
-            (20,38,494,126,"传感器实时状态"),(21,170,494,80,"开始记录"),
-            (25,473,15,222,"最新版本 · 检查中"),(22,38,542,212,"停止"),(23,38,590,212,"打开数据目录"),
+            (26,38,494,80,"曲线预览"),(20,124,494,126,"传感器实时状态"),(21,38,542,102,"开始记录"),
+            (25,473,15,222,"最新版本 · 检查中"),(22,148,542,102,"停止"),(23,38,590,212,"打开数据目录"),
             (10,858,266,157,"最近 100 点|最近 600 点|最近 3600 点")
         ]{control(h,id,x,y,w,s,self.font)}
         self.status=populate(h,ports());self.update(h);
     }
     unsafe fn update(&self,h:HWND){
+        EnableWindow(GetDlgItem(h,26),(combo(h,7)!=0) as _);
         for i in [1,2,3,4,5,6,7,8,9,20,21,22,24]{
             EnableWindow(GetDlgItem(h,i),if (i==2||i==24)&&combo(h,1)==1{0}else if i==22{(self.run.is_some()&&!self.stopping) as _}else{self.run.is_none() as _});
         }
@@ -140,7 +143,7 @@ impl App{
         }
         if c.port!=0 && dialog(h,&format!("即将向 {} 的地址 1–4 发送 AIBUS 读取请求。\n请确认端口连接 AI706M，且原软件已释放串口。\n尚未实机验证，不能用于安全监测或控制。继续？",c.source()),MB_YESNO|MB_DEFBUTTON2|MB_ICONWARNING)!=IDYES{return}
         if record && std::fs::create_dir_all(&self.dir).is_err(){dialog(h,"无法创建数据目录",MB_ICONERROR);return}
-        if record{self.last=None;}self.record=record;self.status="等待四路回包".into(); self.history.clear();self.count=0;self.config=Some(c.clone());
+        if record{self.last=None;}self.record=record;self.status="等待四路回包".into(); self.curve.reset(&c);self.history.clear();self.count=0;self.config=Some(c.clone());
         let (cmd,rx)=mpsc::channel();let (tx,events)=mpsc::channel();
         let root=record.then(||self.dir.clone());
         let join=thread::spawn(move||{
@@ -175,7 +178,7 @@ impl App{
                         let elapsed=(s.at-last.at).num_milliseconds();
                         if elapsed>cfg.ms as i64+150 {self.status=format!("采样间隔偏长 · 实际 {elapsed} ms / 目标 {} ms · 请核对 CSV",cfg.ms);}
                     }
-                    self.count+=1;
+                    self.curve.push(&s);self.count+=1;
                     if self.history.len()==3600{self.history.pop_front();}
                     self.history.push_back(s);
                 }
@@ -300,6 +303,12 @@ unsafe extern "system" fn proc(h:HWND,msg:u32,w:usize,l:isize)->isize{
                     a.update(h);
                 }
                 24 if a.run.is_none()=>{a.status=populate(h,ports());a.update(h);}
+                7 if w>>16==CBN_SELCHANGE as usize=>a.update(h),
+                26 if combo(h,7)!=0=>{
+                    if let Err(e)=a.curve.show(h,combo(h,7),chrono::Local::now().timestamp_millis(),false){
+                        a.status=e.into();a.update(h);
+                    }
+                }
                 20=>a.start(h,false),21=>a.start(h,true),22=>a.stop(h),
                 25 if a.version_rx.is_none()=>{
                     if let Some(r)=&a.update{
@@ -383,6 +392,7 @@ unsafe fn self_test(h:HWND){
     for _ in 0..10{thread::sleep(Duration::from_millis(30));SendMessageW(h,WM_TIMER,1,0);}
     APP.with(|a|{
         let mut a=a.borrow_mut();
+        assert!(a.curve.show(h,1,i64::MAX,true).unwrap()>=3);
         assert!(a.count>=3&&a.run.is_none()&&a.last.is_some()&&a.config.as_ref().unwrap().mode==1);
         let dc=GetDC(h);let buf=CreateCompatibleDC(dc);let b=CreateCompatibleBitmap(dc,W,H);
         let old=SelectObject(buf,b);
